@@ -22,6 +22,7 @@ public class HealthSystem : MonoBehaviour
     private bool isDead = false;
 
     private GameObject[] hearts = new GameObject[3];
+    private Sprite heartSprite;
     private GameObject gameOverUI;
     private GameObject gameOverTextObj;
     private GameObject deadTextObj;
@@ -40,6 +41,7 @@ public class HealthSystem : MonoBehaviour
     void Start()
     {
         currentHealth = maxHealth;
+        heartSprite = CreateHeartSprite();
         CreateHealthCanvas();
         CreateHearts();
         CreateGameOverUI();
@@ -51,11 +53,35 @@ public class HealthSystem : MonoBehaviour
             TakeDamage(1);
     }
 
+    Sprite CreateHeartSprite()
+    {
+        int size = 64;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        
+        Color[] pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x - size * 0.5f) / (size * 0.35f);
+                float ny = (y - size * 0.45f) / (size * 0.35f);
+                float heart = Mathf.Pow(nx * nx + ny * ny - 0.8f, 3) - nx * nx * ny * ny * ny;
+                pixels[y * size + x] = heart <= 0f ? Color.red : Color.clear;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
     Font GetFont()
     {
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (font == null)
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        if (font == null)
+            font = Font.CreateDynamicFontFromOSFont(new string[] { "Arial", "Liberation Sans", "sans-serif" }, heartFontSize);
         return font;
     }
 
@@ -160,21 +186,15 @@ public class HealthSystem : MonoBehaviour
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
 
-        Font font = GetFont();
-
         for (int i = 0; i < maxHealth; i++)
         {
             GameObject heartObj = new GameObject("Heart_" + (i + 1));
             heartObj.transform.SetParent(heartsPanel.transform, false);
 
-            Text heartText = heartObj.AddComponent<Text>();
-            heartText.text = "\u2665";
-            if (font != null)
-                heartText.font = font;
-            heartText.fontSize = heartFontSize;
-            heartText.color = Color.red;
-            heartText.fontStyle = FontStyle.Bold;
-            heartText.alignment = TextAnchor.MiddleCenter;
+            Image heartImage = heartObj.AddComponent<Image>();
+            heartImage.sprite = heartSprite;
+            heartImage.color = Color.red;
+            heartImage.preserveAspect = true;
 
             RectTransform hr = heartObj.GetComponent<RectTransform>();
             hr.sizeDelta = heartSize;

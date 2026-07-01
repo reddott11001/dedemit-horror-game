@@ -36,6 +36,10 @@ public class SimpleJumpscare : MonoBehaviour
     private AudioSource audioSource;
     private GameObject player;
 
+    [Header("Line of Sight")]
+    [SerializeField, Tooltip("Cek apakah ada penghalang antara enemy dan player sebelum trigger?")]
+    private bool requireLineOfSight = true;
+
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
@@ -59,6 +63,9 @@ public class SimpleJumpscare : MonoBehaviour
     {
         if (other.CompareTag("Player") && !hasTriggered)
         {
+            if (requireLineOfSight && !HasLineOfSight(other.transform))
+                return;
+
             hasTriggered = true;
             player = other.gameObject;
 
@@ -125,6 +132,26 @@ public class SimpleJumpscare : MonoBehaviour
         if (cc != null) cc.enabled = true;
 
         Debug.Log("SimpleJumpscare: Player diteleport ke " + dest.name);
+    }
+
+    private bool HasLineOfSight(Transform target)
+    {
+        Vector3 origin = transform.position + Vector3.up * 1.5f;
+        Vector3 destination = target.position + Vector3.up * 1f;
+        Vector3 direction = (destination - origin).normalized;
+        float distance = Vector3.Distance(origin, destination);
+        
+        RaycastHit[] hits = Physics.RaycastAll(origin, direction, distance, ~0, QueryTriggerInteraction.Ignore);
+        
+        foreach (RaycastHit hit in hits)
+        {
+            if (!hit.collider.CompareTag("Player") && hit.collider.gameObject != gameObject)
+            {
+                return false;
+            }
+        }
+        
+        return true;
     }
 
     #region Editor Helper
